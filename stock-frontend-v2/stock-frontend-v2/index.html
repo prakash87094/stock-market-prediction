@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — StockIQ</title>
+  <link rel="stylesheet" href="css/aura.css">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/aura-components.js"></script>
+</head>
+
+<body>
+  <script>if (!Auth.isLoggedIn()) { window.location.href = 'login.html'; }</script>
+
+  <div class="layout">
+    <!-- ── Sidebar ── -->
+    <nav class="sidebar" aria-label="Main Navigation">
+      <div class="sidebar-brand">
+        <div class="sidebar-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+            <polyline points="17 6 23 6 23 12" />
+          </svg>
+        </div>
+        <span class="sidebar-brand-name">StockIQ</span>
+      </div>
+      <div class="nav-group">
+        <a href="index.html" class="nav-link active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <rect x="3" y="3" width="7" height="7" />
+            <rect x="14" y="3" width="7" height="7" />
+            <rect x="14" y="14" width="7" height="7" />
+            <rect x="3" y="14" width="7" height="7" />
+          </svg>
+          <span class="nav-link-label">Dashboard</span>
+        </a>
+        <a href="predictions.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          <span class="nav-link-label">Predictions</span>
+        </a>
+        <a href="portfolio.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <rect x="2" y="7" width="20" height="14" rx="2" />
+            <path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2" />
+          </svg>
+          <span class="nav-link-label">Portfolio</span>
+        </a>
+        <a href="stocks.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <line x1="18" y1="20" x2="18" y2="10" />
+            <line x1="12" y1="20" x2="12" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="14" />
+          </svg>
+          <span class="nav-link-label">Markets</span>
+        </a>
+        <a href="watchlist.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <polygon
+              points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+          <span class="nav-link-label">Watchlist</span>
+        </a>
+      </div>
+      <div class="nav-footer">
+        <button class="nav-link theme-btn" id="theme-toggle-btn" onclick="Aura.theme.toggle()"></button>
+        <button class="nav-link" onclick="Auth.logout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          <span class="nav-link-label">Logout</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ── Main ── -->
+    <main class="main">
+      <div class="page fade-up">
+        <!-- Header -->
+        <header class="page-header">
+          <div>
+            <h1>Dashboard</h1>
+            <p class="subtitle" id="today-date"></p>
+          </div>
+          <div class="user-pill">
+            <div>
+              <div class="name" id="user-name">User</div>
+              <div class="email" id="user-email"></div>
+            </div>
+            <div class="user-avatar" id="user-avatar">U</div>
+          </div>
+        </header>
+
+        <!-- Stat Row -->
+        <div class="grid cols-3 mb-6" id="stat-row">
+          <div class="stat-card">
+            <div class="stat-label">Portfolio Value</div>
+            <div class="stat-value" id="stat-value">₹0</div>
+            <div class="stat-sub" id="stat-return">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Buying Power</div>
+            <div class="stat-value">₹84.2K</div>
+            <div class="stat-sub">Available capital</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">ML Buy Signals</div>
+            <div class="stat-value text-buy" id="stat-buys">0</div>
+            <div class="stat-sub">Active recommendations</div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid g-8-4 mb-6">
+          <!-- Trend Chart -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-label">Performance History (30 Days)</span>
+            </div>
+            <div style="height:320px;position:relative;">
+              <canvas id="chart-trend"></canvas>
+            </div>
+          </div>
+
+          <!-- Signal Donut -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-label">AI Signal Context</span>
+            </div>
+            <div style="height:200px;position:relative;">
+              <canvas id="chart-signals"></canvas>
+            </div>
+            <div id="signals-legend" class="mt-4"></div>
+          </div>
+        </div>
+
+        <!-- Feed Row -->
+        <div class="grid g-6-6">
+          <!-- Recent Intelligence -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-label">Recent Intelligence</span>
+              <a href="predictions.html" class="btn btn-ghost btn-sm">View All →</a>
+            </div>
+            <div id="feed-preds"></div>
+          </div>
+
+          <!-- Top Movers -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-label">Top Market Movers</span>
+              <a href="stocks.html" class="btn btn-ghost btn-sm">Markets →</a>
+            </div>
+            <div id="feed-movers"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // Guard: reset stale localStorage if data is missing
+      if (Object.keys(MOCK.predictions).length === 0 || MOCK.stocks.length === 0) {
+        MOCK.reset();
+      }
+      // User info
+      const u = Auth.getUser();
+      if (u) {
+        const name = u.email?.split('@')[0] || 'User';
+        document.getElementById('user-name').textContent = name;
+        document.getElementById('user-email').textContent = u.email || '';
+        document.getElementById('user-avatar').textContent = name[0].toUpperCase();
+      }
+      document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+      // Stats
+      let tv = 0, tc = 0;
+      MOCK.portfolio.forEach(h => { tv += h.quantity * h.last_price; tc += h.quantity * h.avg_buy_price; });
+      const pnl = tv - tc, pnlPct = tc ? (pnl / tc * 100) : 0;
+      const buys = Object.values(MOCK.predictions).filter(p => p.signal === 'BUY').length;
+
+      document.getElementById('stat-value').textContent = fmt.compact(tv);
+      document.getElementById('stat-buys').textContent = buys;
+      const retEl = document.getElementById('stat-return');
+      const sign = pnlPct >= 0 ? '+' : '';
+      retEl.textContent = `${sign}${pnlPct.toFixed(2)}% since start`;
+      retEl.style.color = pnlPct >= 0 ? 'var(--c-buy)' : 'var(--c-sell)';
+
+      // Trend Chart
+      const hist = MOCK.history('RELIANCE.NS');
+      const portVals = hist.map((_, i) => +(tv * (0.94 + (i / hist.length) * 0.07 + (Math.random() - 0.5) * 0.02)).toFixed(0));
+      portVals[portVals.length - 1] = tv;
+
+      // Get real colors based on current theme (Chart.js can't read CSS vars)
+      const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+      const TC = isDark
+        ? { bg: '#1e1e2a', title: '#f0f0f8', body: '#9090a8', border: 'rgba(255,255,255,0.08)', tick: '#505068', grid: 'rgba(255,255,255,0.04)' }
+        : { bg: '#ffffff', title: '#0f0f1a', body: '#505068', border: 'rgba(0,0,0,0.08)', tick: '#9090a8', grid: 'rgba(0,0,0,0.05)' };
+
+      const ctx1 = document.getElementById('chart-trend').getContext('2d');
+      const g = ctx1.createLinearGradient(0, 0, 0, 320);
+      g.addColorStop(0, 'rgba(139,92,246,0.2)');
+      g.addColorStop(1, 'rgba(139,92,246,0)');
+      new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels: hist.map(h => h.date),
+          datasets: [{ data: portVals, borderColor: '#8b5cf6', borderWidth: 2.5, tension: 0.4, fill: true, backgroundColor: g, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#8b5cf6' }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              mode: 'index', intersect: false,
+              backgroundColor: TC.bg, titleColor: TC.title, bodyColor: TC.body,
+              borderColor: TC.border, borderWidth: 1, padding: 10,
+              titleFont: { family: 'JetBrains Mono', size: 11 },
+              bodyFont: { family: 'JetBrains Mono', size: 12, weight: '700' },
+              callbacks: { label: ctx => ` ₹${ctx.parsed.y.toLocaleString('en-IN')}` }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: TC.tick, font: { family: 'JetBrains Mono', size: 10 }, maxTicksLimit: 8 } },
+            y: { grid: { color: TC.grid }, ticks: { color: TC.tick, font: { family: 'JetBrains Mono', size: 10 }, callback: v => fmt.compact(v) } }
+          }
+        }
+      });
+
+      // Signal Donut
+      const sigCounts = { BUY: 0, HOLD: 0, SELL: 0 };
+      Object.values(MOCK.predictions).forEach(p => { if (p.signal && sigCounts.hasOwnProperty(p.signal)) sigCounts[p.signal]++; });
+      const ctx2 = document.getElementById('chart-signals').getContext('2d');
+      new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: ['BUY', 'HOLD', 'SELL'],
+          datasets: [{ data: [sigCounts.BUY, sigCounts.HOLD, sigCounts.SELL], backgroundColor: ['#22c55e', '#f59e0b', '#ef4444'], borderWidth: 0, cutout: '78%' }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      // Legend
+      const sigColors = { BUY: '#22c55e', HOLD: '#f59e0b', SELL: '#ef4444' };
+      document.getElementById('signals-legend').innerHTML = Object.entries(sigCounts).map(([k, v]) => `
+    <div class="legend-row">
+      <span class="flex items-center gap-2"><span class="legend-dot" style="background:${sigColors[k]}"></span><span class="mono text-2">${k}</span></span>
+      <span class="mono text-1 fw-700">${v} stocks</span>
+    </div>`).join('');
+
+      // Recent Intelligence Feed
+      const EMOJI = { BUY: '🚀', SELL: '🔻', HOLD: '➖' };
+      document.getElementById('feed-preds').innerHTML = Object.entries(MOCK.predictions).slice(0, 5).map(([ticker, p]) => `
+    <div class="feed-item">
+      <div class="feed-icon">${EMOJI[p.signal] || '➖'}</div>
+      <div style="flex:1">
+        <div class="feed-ticker">${ticker}</div>
+        <div class="feed-sub">Confidence ${(p.confidence * 100).toFixed(0)}%</div>
+      </div>
+      <span class="badge badge-${p.signal.toLowerCase()}">${p.signal}</span>
+    </div>`).join('');
+
+      // Top Movers
+      const movers = [...MOCK.stocks].sort((a, b) => Math.abs(b.change_pct) - Math.abs(a.change_pct)).slice(0, 5);
+      document.getElementById('feed-movers').innerHTML = movers.map(s => `
+    <div class="mover-row">
+      <div>
+        <div class="mover-name">${s.ticker}</div>
+        <div class="mover-company">${s.company_name}</div>
+      </div>
+      <div class="mover-price">
+        <div class="price">${fmt.price(s.last_price)}</div>
+        <div class="change ${s.change_pct >= 0 ? 'text-buy' : 'text-sell'}">${s.change_pct >= 0 ? '+' : ''}${s.change_pct}%</div>
+      </div>
+    </div>`).join('');
+    })();
+  </script>
+</body>
+
+</html>

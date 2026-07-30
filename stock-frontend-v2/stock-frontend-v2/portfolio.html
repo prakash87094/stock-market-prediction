@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portfolio — StockIQ</title>
+  <link rel="stylesheet" href="css/aura.css">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/aura-components.js"></script>
+</head>
+<body>
+<script>if (!Auth.isLoggedIn()) { window.location.href = 'login.html'; }</script>
+
+<div class="layout">
+  <nav class="sidebar" aria-label="Main Navigation">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      </div>
+      <span class="sidebar-brand-name">StockIQ</span>
+    </div>
+    <div class="nav-group">
+      <a href="index.html" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span class="nav-link-label">Dashboard</span></a>
+      <a href="predictions.html" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span class="nav-link-label">Predictions</span></a>
+      <a href="portfolio.html" class="nav-link active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg><span class="nav-link-label">Portfolio</span></a>
+      <a href="stocks.html" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span class="nav-link-label">Markets</span></a>
+      <a href="watchlist.html" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span class="nav-link-label">Watchlist</span></a>
+    </div>
+    <div class="nav-footer">
+      <button class="nav-link" id="theme-toggle-btn" onclick="Aura.theme.toggle()"></button>
+      <button class="nav-link" onclick="Auth.logout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span class="nav-link-label">Logout</span></button>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="page fade-up">
+      <header class="page-header">
+        <div>
+          <h1>Portfolio</h1>
+          <p class="subtitle">Real-time P&amp;L tracking across all positions</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button class="btn btn-primary" onclick="openAddModal()">+ Add Position</button>
+          <div class="user-pill">
+            <div class="user-avatar" id="user-avatar">U</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- P&L Stats -->
+      <div class="grid cols-4 mb-6" id="pnl-stats"></div>
+
+      <!-- Table + Allocation -->
+      <div class="grid g-8-4">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Stock</th>
+                <th>Qty</th>
+                <th>Avg Buy</th>
+                <th>Current</th>
+                <th>P&amp;L</th>
+                <th>Signal</th>
+                <th style="text-align:right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="holdings-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-label">Asset Allocation</span></div>
+          <div style="height:220px; position:relative;"><canvas id="chart-alloc"></canvas></div>
+          <div id="alloc-legend" class="mt-4"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Add Modal -->
+<div class="modal-backdrop" id="add-modal">
+  <div class="modal-box">
+    <div class="modal-title">Add Position</div>
+    <div class="form-group">
+      <label class="form-label">Stock</label>
+      <select class="form-select" id="h-stock"></select>
+    </div>
+    <div class="grid cols-2" style="gap:16px">
+      <div class="form-group">
+        <label class="form-label">Quantity</label>
+        <input type="number" class="form-input" id="h-qty" placeholder="10" min="1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Buy Price (₹)</label>
+        <input type="number" class="form-input" id="h-price" placeholder="1550" min="1">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost w-full" onclick="closeAddModal()">Cancel</button>
+      <button class="btn btn-primary w-full" onclick="handleAddHolding()">Add Position</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  if (Object.keys(MOCK.predictions).length === 0 || MOCK.stocks.length === 0) { MOCK.reset(); }
+  const u = Auth.getUser();
+  if (u) document.getElementById('user-avatar').textContent = (u.email?.[0] || 'U').toUpperCase();
+
+  // Populate stock select
+  const sel = document.getElementById('h-stock');
+  sel.innerHTML = '<option value="">Select stock...</option>';
+  MOCK.stocks.forEach(s => sel.innerHTML += `<option value="${s.id}">${s.ticker} — ${s.company_name}</option>`);
+
+  const PALETTE = ['#8b5cf6', '#22c55e', '#06b6d4', '#f59e0b', '#ef4444', '#3b82f6'];
+  let allocChart = null;
+
+  function totalVal() { return MOCK.portfolio.reduce((a, h) => a + h.quantity * h.last_price, 0); }
+
+  function render() {
+    let tv = 0, tc = 0;
+    MOCK.portfolio.forEach(h => { tv += h.quantity * h.last_price; tc += h.quantity * h.avg_buy_price; });
+    const pnl = tv - tc, pnlPct = tc ? (pnl / tc * 100) : 0;
+
+    // Stats
+    document.getElementById('pnl-stats').innerHTML = `
+      <div class="stat-card"><div class="stat-label">Net Value</div><div class="stat-value">${fmt.compact(tv)}</div><div class="stat-sub">${MOCK.portfolio.length} positions</div></div>
+      <div class="stat-card"><div class="stat-label">Total P&L</div><div class="stat-value ${pnl>=0?'text-buy':'text-sell'}">${pnl>=0?'+':''}${fmt.compact(Math.abs(pnl))}</div><div class="stat-sub">Mark-to-market</div></div>
+      <div class="stat-card"><div class="stat-label">Return %</div><div class="stat-value ${pnlPct>=0?'text-buy':'text-sell'}">${pnlPct>=0?'+':''}${pnlPct.toFixed(2)}%</div><div class="stat-sub">Total return</div></div>
+      <div class="stat-card"><div class="stat-label">Invested</div><div class="stat-value">${fmt.compact(tc)}</div><div class="stat-sub">Total cost basis</div></div>`;
+
+    // Table
+    if (!MOCK.portfolio.length) {
+      document.getElementById('holdings-tbody').innerHTML = `<tr><td colspan="7" style="text-align:center; padding:48px; color:var(--c-text-3)">No holdings yet. Add your first position.</td></tr>`;
+    } else {
+      document.getElementById('holdings-tbody').innerHTML = MOCK.portfolio.map(h => {
+        const mv = h.quantity * h.last_price, cost = h.quantity * h.avg_buy_price;
+        const hpnl = mv - cost, hpct = ((h.last_price - h.avg_buy_price) / h.avg_buy_price * 100);
+        const pred = MOCK.predictions[h.ticker];
+        return `<tr>
+          <td><div class="fw-700 text-1">${h.ticker}</div><div style="font-size:11px;color:var(--c-text-3)">${h.company_name}</div></td>
+          <td class="mono">${h.quantity}</td>
+          <td class="mono">${fmt.price(h.avg_buy_price)}</td>
+          <td class="mono fw-700">${fmt.price(h.last_price)}</td>
+          <td>
+            <div class="mono fw-700 ${hpnl>=0?'text-buy':'text-sell'}">${hpnl>=0?'+':''}${fmt.compact(Math.abs(hpnl))}</div>
+            <div class="mono" style="font-size:11px; color:${hpnl>=0?'var(--c-buy)':'var(--c-sell)'}">${hpct>=0?'+':''}${hpct.toFixed(2)}%</div>
+          </td>
+          <td>${pred ? `<span class="badge badge-${pred.signal.toLowerCase()}">${pred.signal}</span>` : '<span style="color:var(--c-text-3)">—</span>'}</td>
+          <td style="text-align:right"><button class="btn btn-danger btn-sm" onclick="removeHolding('${h.id}','${h.ticker}')">Remove</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    // Donut
+    if (allocChart) allocChart.destroy();
+    const tvNum = tv || 1;
+    const labels = MOCK.portfolio.map(h => h.ticker);
+    const vals = MOCK.portfolio.map(h => +(h.quantity * h.last_price / tvNum * 100).toFixed(1));
+    const colors = MOCK.portfolio.map((_, i) => PALETTE[i % PALETTE.length]);
+    const ctx = document.getElementById('chart-alloc').getContext('2d');
+    allocChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data: vals, backgroundColor: colors, borderWidth: 0, cutout: '78%' }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+    document.getElementById('alloc-legend').innerHTML = MOCK.portfolio.map((h, i) => `
+      <div class="legend-row">
+        <span class="flex items-center gap-2"><span class="legend-dot" style="background:${colors[i]}"></span><span class="mono text-2">${h.ticker}</span></span>
+        <span class="mono fw-700 text-1">${vals[i]}%</span>
+      </div>`).join('');
+  }
+
+  window.openAddModal = () => { document.getElementById('add-modal').classList.add('open'); };
+  window.closeAddModal = () => { document.getElementById('add-modal').classList.remove('open'); };
+  window.handleAddHolding = () => {
+    const sid = document.getElementById('h-stock').value;
+    const qty = +document.getElementById('h-qty').value;
+    const price = +document.getElementById('h-price').value;
+    if (!sid || !qty || !price) { Aura.toast('Please fill all fields', 'error'); return; }
+    if (MOCK.portfolio.find(h => h.stock_id === sid)) { Aura.toast('Already in portfolio', 'error'); return; }
+    const s = MOCK.stocks.find(x => x.id === sid);
+    MOCK.portfolio.push({ id: Date.now().toString(), stock_id: sid, ticker: s.ticker, company_name: s.company_name, quantity: qty, avg_buy_price: price, last_price: s.last_price });
+    MOCK.save();
+    Aura.toast(`${s.ticker} added to portfolio`, 'success');
+    closeAddModal();
+    render();
+  };
+  window.removeHolding = (id, ticker) => {
+    if (!confirm(`Remove ${ticker} from portfolio?`)) return;
+    MOCK.portfolio = MOCK.portfolio.filter(h => h.id !== id);
+    MOCK.save();
+    Aura.toast(`${ticker} removed`, 'info');
+    render();
+  };
+
+  document.getElementById('add-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeAddModal(); });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Markets — StockIQ</title>
+  <link rel="stylesheet" href="css/aura.css">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/aura-components.js"></script>
+  <style>
+    .search-wrap { position: relative; }
+    .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; opacity: 0.4; stroke: currentColor; }
+    .search-wrap input { padding-left: 38px; }
+    .bar-mini { height: 4px; border-radius: 2px; margin-top: 4px; }
+    .sector-tag { padding: 3px 10px; border-radius: var(--r-pill); font-size: 10px; font-weight: 600; background: var(--c-elevated); color: var(--c-text-3); font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+<script>if (!Auth.isLoggedIn()) { window.location.href = 'login.html'; }</script>
+
+<div class="layout">
+  <nav class="sidebar" aria-label="Main Navigation">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      </div>
+      <span class="sidebar-brand-name">StockIQ</span>
+    </div>
+    <div class="nav-group">
+      <a href="index.html" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span class="nav-link-label">Dashboard</span></a>
+      <a href="predictions.html" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span class="nav-link-label">Predictions</span></a>
+      <a href="portfolio.html" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg><span class="nav-link-label">Portfolio</span></a>
+      <a href="stocks.html" class="nav-link active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span class="nav-link-label">Markets</span></a>
+      <a href="watchlist.html" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span class="nav-link-label">Watchlist</span></a>
+    </div>
+    <div class="nav-footer">
+      <button class="nav-link" id="theme-toggle-btn" onclick="Aura.theme.toggle()"></button>
+      <button class="nav-link" onclick="Auth.logout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span class="nav-link-label">Logout</span></button>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="page fade-up">
+      <header class="page-header">
+        <div>
+          <h1>Markets</h1>
+          <p class="subtitle">NSE equity performance &amp; AI signal overview</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" class="form-input" id="search-input" placeholder="Search ticker..." oninput="renderTable()" style="width:220px">
+          </div>
+          <select class="form-select" id="sector-filter" onchange="renderTable()" style="width:160px">
+            <option value="">All Sectors</option>
+          </select>
+        </div>
+      </header>
+
+      <!-- Sector Overview -->
+      <div class="grid mb-6" id="sector-tiles" style="grid-template-columns: repeat(5, 1fr);"></div>
+
+      <!-- Main Table -->
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Sector</th>
+              <th>Price</th>
+              <th>Change</th>
+              <th>Volume</th>
+              <th>Signal</th>
+              <th style="text-align:right">Watch</th>
+            </tr>
+          </thead>
+          <tbody id="stocks-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  if (Object.keys(MOCK.predictions).length === 0 || MOCK.stocks.length === 0) { MOCK.reset(); }
+  const sectors = [...new Set(MOCK.stocks.map(s => s.sector))];
+  const sel = document.getElementById('sector-filter');
+  sectors.forEach(s => sel.innerHTML += `<option value="${s}">${s}</option>`);
+
+  // Sector Tiles
+  document.getElementById('sector-tiles').innerHTML = sectors.map(sec => {
+    const sStocks = MOCK.stocks.filter(s => s.sector === sec);
+    const avg = sStocks.reduce((a, s) => a + s.change_pct, 0) / sStocks.length;
+    return `<div class="stat-card" style="cursor:pointer; padding:14px 16px;" onclick="filterSector('${sec}')">
+      <div class="stat-label">${sec}</div>
+      <div class="stat-value" style="font-size:20px; color:${avg>=0?'var(--c-buy)':'var(--c-sell)'}">${avg>=0?'+':''}${avg.toFixed(2)}%</div>
+      <div class="stat-sub">${sStocks.length} equities</div>
+    </div>`;
+  }).join('');
+
+  window.filterSector = s => { document.getElementById('sector-filter').value = s; renderTable(); };
+
+  window.renderTable = () => {
+    const q = document.getElementById('search-input').value.toLowerCase();
+    const sec = document.getElementById('sector-filter').value;
+    const filtered = MOCK.stocks.filter(s =>
+      (!q || s.ticker.toLowerCase().includes(q) || s.company_name.toLowerCase().includes(q)) &&
+      (!sec || s.sector === sec)
+    );
+    document.getElementById('stocks-tbody').innerHTML = filtered.map(s => {
+      const p = MOCK.predictions[s.ticker];
+      const inWatch = MOCK.watchlist.includes(s.id);
+      const barW = Math.min(100, Math.abs(s.change_pct) * 15);
+      return `<tr>
+        <td><div class="fw-700 text-1">${s.ticker}</div><div style="font-size:11px;color:var(--c-text-3)">${s.company_name}</div></td>
+        <td><span class="sector-tag">${s.sector}</span></td>
+        <td class="mono fw-700 text-1">${fmt.price(s.last_price)}</td>
+        <td>
+          <div class="mono fw-700 ${s.change_pct>=0?'text-buy':'text-sell'}">${s.change_pct>=0?'+':''}${s.change_pct}%</div>
+          <div class="bar-mini" style="width:${barW}px; background:${s.change_pct>=0?'var(--c-buy)':'var(--c-sell)'}; opacity:0.5"></div>
+        </td>
+        <td class="mono text-2">${(s.volume/1e6).toFixed(1)}M</td>
+        <td>${p ? `<span class="badge badge-${p.signal.toLowerCase()}">${p.signal}</span>` : '—'}</td>
+        <td style="text-align:right">
+          <button class="btn btn-ghost btn-sm" onclick="toggleWatch('${s.id}','${s.ticker}')" id="w-${s.id}">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="${inWatch?'var(--c-hold)':'none'}" stroke="${inWatch?'var(--c-hold)':'currentColor'}" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </button>
+        </td>
+      </tr>`;
+    }).join('');
+  };
+
+  window.toggleWatch = (id, ticker) => {
+    const idx = MOCK.watchlist.indexOf(id);
+    if (idx > -1) { MOCK.watchlist.splice(idx, 1); Aura.toast(`${ticker} removed`, 'info'); }
+    else { MOCK.watchlist.push(id); Aura.toast(`${ticker} watching`, 'success'); }
+    MOCK.save(); renderTable();
+  };
+
+  renderTable();
+})();
+</script>
+</body>
+</html>
